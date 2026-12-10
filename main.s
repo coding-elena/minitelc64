@@ -1496,6 +1496,10 @@ row0_saved:
     cmp #25
     bcs :+
     sta row
+    ; Explicit US to a page row abandons the saved status context.
+    beq :+
+    lda #0
+    sta row0_valid
 :
     lda #3
     sta state
@@ -1575,6 +1579,8 @@ pro_status:
     jmp tx
 escape:
     lda byteval
+    ; ESC $61: report US, row ($40+row), column ($41+col).
+    ; tx clobbers X/Y; coordinates are loaded from memory after each call.
     cmp #$61
     bne :+
     lda #$1f
@@ -2003,6 +2009,7 @@ ctl_home:
     lda #1
     sta row
     lda #0
+    sta row0_valid ; RS leaves row 0 without restoring its saved context.
     sta col
     rts
 
@@ -2885,7 +2892,7 @@ source_dsr: .byte "DSR",0
 status_time: .byte 13,"Session time: ",0
 status_rx: .byte 13,"RX queued (hex): ",0
 status_err: .byte 13,"RX overflow: ",0
-menu_text: .byte 147,"MINITELC64 V0.2.2",13,13,"1 MINIPAVI",13,"2 PAVI 3617",13,"3 RETROCAMPUS (EXPERIMENTAL)",13,"4 CUSTOM ADDRESS",13,13,"Q QUIT",13,13,"F1 MENU  F2 BACK  F3 GUIDE",13,"F4 NEXT  F5 REPEAT  F6 CANCEL",13,"F7 CNX/FIN  DEL CORRECTION",13,"RETURN SEND  STOP DISCONNECT",13,"F8 HELP / CONNECTION STATUS",13,0
+menu_text: .byte 147,"MINITELC64 V0.2.3",13,13,"1 MINIPAVI",13,"2 PAVI 3617",13,"3 RETROCAMPUS (EXPERIMENTAL)",13,"4 CUSTOM ADDRESS",13,13,"Q QUIT",13,13,"F1 MENU  F2 BACK  F3 GUIDE",13,"F4 NEXT  F5 REPEAT  F6 CANCEL",13,"F7 CNX/FIN  DEL CORRECTION",13,"RETURN SEND  STOP DISCONNECT",13,"F8 HELP / CONNECTION STATUS",13,0
 prompt: .byte 13,"HOST:PORT? ",0
 connecting: .byte 13,"CONNECTING...",13,0
 failure: .byte 13,"CONNECTION FAILED",13,0

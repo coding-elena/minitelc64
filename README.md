@@ -92,7 +92,7 @@ The parser handles G0/G1/G2, cursor positioning, repeat, CAN, size and visibilit
 
 ## Supported functionality
 
-MinitelC64 v0.2.2 targets 40-column Videotex (STUM 1B) with a subset of Minitel 2 DRCS extensions.
+MinitelC64 v0.2.3 targets 40-column Videotex (STUM 1B) with a subset of Minitel 2 DRCS extensions.
 
 | Feature | Support |
 |---|---|
@@ -193,3 +193,9 @@ Validation: source review only; compile and replay Poker/Blackjack traces locall
 ## License
 
 Original MinitelC64 source code, build scripts and documentation are licensed under the [MIT License](LICENSE). Third-party font material in `g0.bin` and derived glyphs in generated `g2.bin` and the compiled PRG remain subject to the applicable notices in [FONT-LICENSE.txt](FONT-LICENSE.txt). When redistributing the project or compiled PRG, include both license files.
+
+## Changes in v0.2.3
+
+- Explicit US positioning to rows 1–24 and RS invalidate the saved row 0 context. Repositioning within row 0 preserves the original context; LF restores it and FF discards it as before. VT and CSI handling are unchanged.
+- Existing cursor position enquiry (ESC `$61`) verified by source inspection: replies with `$1F`, `$40 + row`, `$41 + col` (internal column 0–39). For example, row 5, column 10 (one-based) replies `1F 45 4A`.
+- Serial attribute propagation, underline, mosaic geometry, modem and page clearing are unchanged.
