@@ -22,7 +22,7 @@ make clean
 make
 ```
 
-Load `build/minitelc64.prg` and type `RUN`. Font assets are embedded in the PRG; Python is only needed at build time. All generated files (`main.o`, `font.bin`, `g2.bin` and `minitelc64.prg`) are placed in `build/`. The source asset `g0.bin` remains in the project root. `make clean` removes the entire `build/` directory.
+Load `build/minitelc64.prg` and type `RUN`. Font assets are embedded in the PRG; Python is only needed at build time. All generated files (`main.o`, `font.bin`, `g2.bin` and `minitelc64.prg`) are placed in `build/`. The source asset `g0.bin` remains in the project root. `make clean` removes the entire `build/` directory. The repository ignores `/build/`, `/tests/`, `*.zip` and `*.log`; local test assets are not tracked by default.
 
 ## Connecting
 
@@ -109,7 +109,7 @@ MinitelC64 v0.2.3 targets 40-column Videotex (STUM 1B) with a subset of Minitel 
 
 ### Minitel 2 games
 
-OutRun, available through MiniPavi's MiniJeux service, has been visually verified in gameplay at the displayed 9600 baud setting. The car, road, scenery and score display render correctly, without the stray C characters seen before DRCS support. Pac-Man and Solitaire have also been visually verified by the user. Invaders remains untested.
+OutRun, available through MiniPavi's MiniJeux service, has been visually verified in gameplay at the displayed 9600 baud setting. The car, road, scenery and score display render correctly, without the stray C characters seen before DRCS support. Pac-Man and Solitaire have also been visually verified by the user. Invaders has also been visually verified by the user; additional DRCS requirements have not yet been audited.
 
 The DRCS decoder supports the definition format observed in the OutRun trace: `ESC ) SP C` / `ESC ) c` designation, `US #` definition sequences, 14 six-bit groups per glyph and sequential character downloads. Original 8×10 glyphs are converted to 8×8 using rows 0, 1, 3, 4, 5, 6, 8 and 9. The 768-byte glyph cache survives page clears and is reset on a new connection. Rendering uses the existing direct HIRES renderer.
 
@@ -126,21 +126,63 @@ The DRCS decoder supports the definition format observed in the OutRun trace: `E
 - Visible cursor and blinking are not implemented. Logical cursor positioning is supported.
 - The local connection indicator reserves the last cell of row 0; underlying remote content is not retained.
 - Serial settings are fixed; no persistent phonebook or configuration, 80-column mode, ISO 6429 terminal mode or British Viewdata support.
-- Sustained 9600 baud performance and physical hardware compatibility require further validation.
+- Sustained 9600 baud reception, RTS flow control and game input responsiveness have passed user testing. Physical hardware compatibility remains unverified.
 
 ## TODO / Roadmap
 
-### v0.2.2 — Validation and remaining compatibility work
+### v0.2.3 — Validation and remaining compatibility work
 
-- [x] Implement the G'1 DRCS subset required by OutRun.
-- [x] Verify OutRun gameplay rendering visually.
-- [ ] Verify clean ca65/ld65 build, branch ranges and linker memory usage.
-- [ ] Test sustained 9600 baud reception, RTS flow control and game input responsiveness.
-- [x] Test Pac-Man and Solitaire visually.
-- [ ] Test Invaders; identify additional DRCS requirements.
-- [ ] Replay sanitized protocol streams and check MiniPavi and RetroCampus regressions.
-- [ ] Complete inherited zone propagation and CAN semantics.
-- [ ] Complete partial CSI erase/absolute positioning, terminal identification, keyboard modes and flashing accuracy.
+22 of 35 checklist items complete, based on user-reported validation and existing implementation status. Automated replay and physical hardware validation remain pending.
+
+#### Build and performance
+
+- [x] Clean ca65/ld65 build
+- [x] Branch range validation
+- [x] Linker map and memory validation
+- [x] Sustained 9600 baud reception
+- [x] RTS flow control
+- [x] Game input responsiveness
+
+#### Games and DRCS
+
+- [x] G'1 DRCS subset for OutRun
+- [x] OutRun visual verification
+- [x] Pac-Man visual verification
+- [x] Solitaire visual verification
+- [x] Invaders visual verification
+- [ ] Identify additional DRCS requirements
+
+#### Regression infrastructure
+
+- [x] MiniPavi regression tests
+- [x] RetroCampus regression tests
+- [x] Poker and Blackjack regression tests
+- [ ] Create Python protocol replay server
+- [ ] Create sanitized binary protocol fixtures
+- [ ] Capture reference screenshots
+
+#### Serial attributes
+
+- [x] Background zone inheritance implemented
+- [x] Delimiter propagation implemented
+- [x] Relaxed G0 background implemented
+- [x] CAN semantics implemented
+- [ ] CAN regression tests
+- [ ] Independent concealment propagation
+- [ ] G0 underline support
+
+#### Terminal protocol
+
+- [x] FF and CSI 2 J implemented
+- [x] US absolute positioning implemented
+- [x] Cursor position enquiry implemented
+- [x] Row 0 context lifecycle implemented
+- [ ] Row 0 context regression tests
+- [ ] Complete partial CSI erase
+- [ ] Complete CSI absolute positioning
+- [ ] Audit terminal identification
+- [ ] Audit keyboard modes
+- [ ] Verify flashing accuracy
 
 ### Later renderer development
 
@@ -188,7 +230,7 @@ Regression targets: MiniPavi BATAILLE NAVALE, Poker and Blackjack, plus existing
 - Strict latent-background handling can be selected at assembly time with `make clean && make ASFLAGS="-D RELAXED_G0_BG=0"`. The default build uses `RELAXED_G0_BG=1`. This switch does not imply full STUM 1B compliance of the rest of the renderer.
 - No extra RAM or runtime configuration is required. Existing page clearing, carrier handling and DRCS decoding are unchanged.
 
-Validation: source review only; compile and replay Poker/Blackjack traces locally.
+Validation at release: source review only. Subsequent user testing on v0.2.3 passed Poker and Blackjack regressions; automated trace replay remains pending.
 
 ## License
 
