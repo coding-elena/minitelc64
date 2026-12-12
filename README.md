@@ -26,18 +26,19 @@ Load `build/minitelc64.prg` and type `RUN`. Font assets are embedded in the PRG;
 
 ## Connecting
 
-The phonebook opens in text mode. Select a service or enter a custom `host:port` using option 4. Press Q to quit. Custom addresses are converted from PETSCII to ASCII, accept up to 63 characters, and cannot be submitted empty. Use INST/DEL to edit and RUN/STOP to cancel.
+The phonebook opens in text mode. Select a service or enter a custom `host:port` using option 5. Press Q to quit. Custom addresses are converted from PETSCII to ASCII, accept up to 63 characters, and cannot be submitted empty. Use INST/DEL to edit and RUN/STOP to cancel.
 
 | Option | Service | Address |
 |---|---|---|
 | 1 | MiniPavi | `go.minipavi.fr:516` |
 | 2 | PAVI 3617 | `pavi.3617.fr:3617` |
-| 3 | RetroCampus (experimental) | `bbs.retrocampus.com:1651` |
-| 4 | Custom | User-supplied address |
+| 3 | RetroCampus | `bbs.retrocampus.com:1651` |
+| 4 | GlassTTY / Telstar | `glasstty.com:6502` |
+| 5 | Custom | User-supplied address |
 
-Service availability may change. RetroCampus/Viewdata compatibility is not guaranteed.
+Service availability may change. RetroCampus has been tested successfully. Telstar provides server-side Minitel conversion; native British Viewdata is not supported. Automatic Minitel detection using the connection notification has been verified on Telstar.
 
-Serial defaults: `$DE00`, 9600 baud, 8N1, RTS flow control and automatic DCD/DSR detection. Before dialing, the terminal sends `AT`, `ATZ`, `ATE0`, `ATV1`, `ATQ0`, `AT&C1`, then `ATDT<host>:<port>`. It waits for modem responses and switches to hires after CONNECT. No `AT&W` or disk configuration is used.
+Serial defaults: `$DE00`, 9600 baud, 8N1, RTS flow control and automatic DCD/DSR detection. Before dialing, the terminal sends `AT`, `ATZ`, `ATE0`, `ATV1`, `ATQ0`, `AT&C1`, then `ATDT<host>:<port>`. It waits for modem responses and switches to hires after CONNECT. After HIRES initialization, it sends the Minitel connection notification (`13 53`) once for every successful connection, including custom addresses. No `AT&W` or disk configuration is used.
 
 For emulation, [wifitcpser](https://github.com/coding-elena/wifitcpser) can provide a Hayes-compatible TCP modem through VICE IP232. Configure VICE's SwiftLink ACIA at `$DE00` to connect to the modem's IP232 listener, with matching serial settings.
 
@@ -55,10 +56,30 @@ For emulation, [wifitcpser](https://github.com/coding-elena/wifitcpser) can prov
 | F7 | CONNEXION/FIN | 13 49 |
 | INST/DEL | CORRECTION | 13 47 |
 | F8 (SHIFT+F7) | Local help/status | Local |
+| CTRL+P | DLE (return from Telstar gateway) | 10 |
 | CTRL+R | Reveal/hide concealed text | Local |
 | RUN/STOP | Local disconnect / return to phonebook | Local |
 
-Ordinary input is converted from PETSCII to ASCII; unshifted letters are lowercase and shifted letters uppercase. Remote echo is used.
+Ordinary input is converted from PETSCII to ASCII; unshifted letters are lowercase and shifted letters uppercase. Remote echo is used. CTRL+P sends a single raw DLE byte (`$10`) on all services, without a SEP prefix.
+
+### GlassTTY / Telstar and TeeFax
+
+Telstar automatically enables its CEPT 2 (Minitel) translation layer when it receives the connection notification (`13 53`). Navigate using digits, `*` and `#`; manual F7 activation is no longer required. Use CTRL+P (raw DLE `$10`) to return from a Telstar gateway service where supported.
+
+TeeFax, accessible through the Telstar gateway, supports Fastext navigation using ordinary uppercase ASCII characters. On the C64, hold SHIFT while typing the corresponding letter.
+
+| Fastext key | ASCII | Hex byte |
+|---|---|---|
+| Red | U | `$55` |
+| Green | I | `$49` |
+| Yellow | O | `$4F` |
+| Blue | P | `$50` |
+
+Send a single character without ESC, SEP or RETURN. Other documented TeeFax commands are `H` (hold subpage), `.` (advance subpage), `T` (toggle clock / Fastext labels) and `Y` (guide / index). See the [vd-view client help](https://viewdata.microwavepizza.co.uk/Home/Help).
+
+Fastext navigation has been successfully tested by the user on TeeFax/MATRIX quiz page 205 using `U` (red). No additional keyboard implementation or Fastext link parser is required; the remote service resolves the page links. The other commands have not been individually verified.
+
+Rendering remains limited: some Telstar-translated graphics contain incorrect character-set resets, and TeeFax gateway pages may use native British Viewdata/Teletext encoding rather than CEPT 2. Such pages can display incorrect mosaics, colors and alignment even when navigation works. Native British Viewdata decoding is not yet implemented.
 
 ## Connection status and help
 
@@ -92,7 +113,7 @@ The parser handles G0/G1/G2, cursor positioning, repeat, CAN, size and visibilit
 
 ## Supported functionality
 
-MinitelC64 v0.2.3 targets 40-column Videotex (STUM 1B) with a subset of Minitel 2 DRCS extensions.
+MinitelC64 v0.2.5 targets 40-column Videotex (STUM 1B) with a subset of Minitel 2 DRCS extensions.
 
 | Feature | Support |
 |---|---|
@@ -130,7 +151,7 @@ The DRCS decoder supports the definition format observed in the OutRun trace: `E
 
 ## TODO / Roadmap
 
-### v0.2.3 — Validation and remaining compatibility work
+### v0.2.5 — Validation and remaining compatibility work
 
 22 of 35 checklist items complete, based on user-reported validation and existing implementation status. Automated replay and physical hardware validation remain pending.
 
@@ -241,3 +262,17 @@ Original MinitelC64 source code, build scripts and documentation are licensed un
 - Explicit US positioning to rows 1–24 and RS invalidate the saved row 0 context. Repositioning within row 0 preserves the original context; LF restores it and FF discards it as before. VT and CSI handling are unchanged.
 - Existing cursor position enquiry (ESC `$61`) verified by source inspection: replies with `$1F`, `$40 + row`, `$41 + col` (internal column 0–39). For example, row 5, column 10 (one-based) replies `1F 45 4A`.
 - Serial attribute propagation, underline, mosaic geometry, modem and page clearing are unchanged.
+
+## Changes in v0.2.4
+
+- Add GlassTTY / Telstar to the phonebook as option 4; custom addresses move to option 5.
+- Send SEP `$13 $53` once after successful CONNECT and HIRES initialization for all services, including custom addresses. F7 remains Connexion/Fin (`13 49`).
+- Telstar automatic activation verified by the user; regression testing of the connection notification on other services remains pending.
+
+## Changes in v0.2.5
+
+- Support CTRL+P (raw DLE `$10`) for all services, including custom addresses.
+- Remove the experimental label from RetroCampus following successful user testing.
+- Keep the F8 help page unchanged.
+- Document verified Telstar passive Minitel detection.
+- Document TeeFax Fastext keyboard commands and user-verified red-key navigation; native British Viewdata rendering remains unsupported.

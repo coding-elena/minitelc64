@@ -59,7 +59,7 @@ long_skip_001:
     bcs long_skip_002
     jmp choose
 long_skip_002:
-    cmp #'4'
+    cmp #'5'
     bne long_skip_003
     jmp custom
 long_skip_003:
@@ -83,6 +83,12 @@ long_skip_005:
     sta fin_pending
     sta carrier_match
     jsr hires
+    ; Notify every service of modem connection (SEP $53).
+    ; RX remains buffered by NMI during initialization.
+    lda #$13
+    jsr tx
+    lda #$53
+    jsr tx
     lda #1
     sta online
     lda #0
@@ -154,6 +160,8 @@ key_lookup:
     sec
     rts
 key_plain:
+    cmp #$10        ; CTRL+P: raw DLE (all services)
+    beq key_accept
     cmp #$20
     bcc key_ignore
     cmp #$60
@@ -2892,15 +2900,16 @@ source_dsr: .byte "DSR",0
 status_time: .byte 13,"Session time: ",0
 status_rx: .byte 13,"RX queued (hex): ",0
 status_err: .byte 13,"RX overflow: ",0
-menu_text: .byte 147,"MINITELC64 V0.2.3",13,13,"1 MINIPAVI",13,"2 PAVI 3617",13,"3 RETROCAMPUS (EXPERIMENTAL)",13,"4 CUSTOM ADDRESS",13,13,"Q QUIT",13,13,"F1 MENU  F2 BACK  F3 GUIDE",13,"F4 NEXT  F5 REPEAT  F6 CANCEL",13,"F7 CNX/FIN  DEL CORRECTION",13,"RETURN SEND  STOP DISCONNECT",13,"F8 HELP / CONNECTION STATUS",13,0
+menu_text: .byte 147,"MINITELC64 V0.2.5",13,13,"1 MINIPAVI",13,"2 PAVI 3617",13,"3 RETROCAMPUS",13,"4 GLASSTTY",13,"5 CUSTOM ADDRESS",13,13,"Q QUIT",13,13,"F1 MENU  F2 BACK  F3 GUIDE",13,"F4 NEXT  F5 REPEAT  F6 CANCEL",13,"F7 CNX/FIN  DEL CORRECTION",13,"RETURN SEND  STOP DISCONNECT",13,"F8 HELP / CONNECTION STATUS",13,0
 prompt: .byte 13,"HOST:PORT? ",0
 connecting: .byte 13,"CONNECTING...",13,0
 failure: .byte 13,"CONNECTION FAILED",13,0
 h1: .byte "go.minipavi.fr:516",0
 h2: .byte "pavi.3617.fr:3617",0
 h3: .byte "bbs.retrocampus.com:1651",0
-hostslo: .byte <h1,<h2,<h3
-hostshi: .byte >h1,>h2,>h3
+h4: .byte "glasstty.com:6502",0
+hostslo: .byte <h1,<h2,<h3,<h4
+hostshi: .byte >h1,>h2,>h3,>h4
 c0: .byte "AT",13,0
 c1: .byte "ATZ",13,0
 c2: .byte "ATE0",13,0
